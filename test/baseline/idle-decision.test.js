@@ -136,6 +136,23 @@ describe('idle decision (B-4)', () => {
     expect(saved.get(id).duration).toBe(atLastInput + 200);
   });
 
+  // Nothing listened to the 30-second warning, so main no longer sends it; the window
+  // hears about idle only when tracking pauses.
+  test('idle decision: nothing is sent to the window before the pause', async () => {
+    const { tracker, clock, send } = setup({ idleThreshold: 60 });
+    await trackFor(tracker, clock, 3);
+    send.mockClear(); // the samples send tracking updates
+    mockIdleSeconds = 45;
+    tracker.idleDetector.checkIdle(true);
+    await flush();
+    expect(send.mock.calls.map(([channel]) => channel)).toEqual([]);
+
+    mockIdleSeconds = 60;
+    tracker.idleDetector.checkIdle(true);
+    await flush();
+    expect(send.mock.calls.map(([channel]) => channel)).toEqual(['tracking-paused']);
+  });
+
   test('idle decision: a 2-minute absence shows no prompt, 12 minutes does', async () => {
     const short = setup({ idleThreshold: 60 });
     await trackFor(short.tracker, short.clock, 3);

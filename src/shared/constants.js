@@ -38,9 +38,6 @@ const ACTIVE_WINDOW_RETRY_DELAY_MS = 100;
 /** Default idle threshold - time before marking user as idle */
 const DEFAULT_IDLE_THRESHOLD_SECONDS = 180;
 
-/** Warning time before going idle */
-const IDLE_WARNING_SECONDS = 30;
-
 /** System activity threshold - below this user is considered active */
 const IDLE_ACTIVITY_THRESHOLD_SECONDS = 5;
 
@@ -110,7 +107,6 @@ const IPC_CHANNELS = {
   TRACKING_UPDATE: 'tracking-update',
 
   /** Warning before going idle */
-  IDLE_WARNING: 'idle-warning',
 
   /** Tracking paused due to idle */
   TRACKING_PAUSED: 'tracking-paused',
@@ -140,7 +136,6 @@ module.exports = {
 
   // Timing (seconds)
   DEFAULT_IDLE_THRESHOLD_SECONDS,
-  IDLE_WARNING_SECONDS,
   IDLE_ACTIVITY_THRESHOLD_SECONDS,
   MIN_IDLE_MINUTES_FOR_PROMPT,
   DEFAULT_MIN_ACTIVITY_DURATION_SECONDS,

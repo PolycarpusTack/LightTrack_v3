@@ -6,7 +6,6 @@ const { powerMonitor } = require('electron');
 const logger = require('../logger');
 const {
   DEFAULT_IDLE_THRESHOLD_SECONDS,
-  IDLE_WARNING_SECONDS,
   IDLE_ACTIVITY_THRESHOLD_SECONDS,
   MIN_IDLE_MINUTES_FOR_PROMPT,
   IPC_CHANNELS
@@ -23,7 +22,6 @@ class IdleDetector {
     // Idle state
     this.pausedDueToIdle = false;
     this.idleStartTime = null;
-    this.idleWarningShown = false;
     this.lastIdlePeriod = null;
     // The activity that was open when tracking paused; the decision applies to it (B-4)
     this.pausedActivityId = null;
@@ -36,42 +34,20 @@ class IdleDetector {
 
   /**
    * Check system idle state and handle transitions
-   * @param {boolean} isTracking - Whether tracking is currently active
+   * @param {boolean} _isTracking - Whether tracking is on (unused since the idle warning went)
    */
-  checkIdle(isTracking) {
+  checkIdle(_isTracking) {
     const systemIdleSeconds = powerMonitor.getSystemIdleTime();
     const storage = this.getStorage();
     const settings = storage?.getSettings() || {};
     const idleThreshold = settings.idleThreshold || DEFAULT_IDLE_THRESHOLD_SECONDS;
-    const warningTime = IDLE_WARNING_SECONDS;
 
-    // Clear idle warning if user is active
+    // Handle return from idle
     if (systemIdleSeconds < IDLE_ACTIVITY_THRESHOLD_SECONDS) {
-      this.idleWarningShown = false;
-
-      // Handle return from idle
       if (this.pausedDueToIdle) {
         this.handleIdleReturn();
       }
       return;
-    }
-
-    // Show warning before going idle
-    if (systemIdleSeconds >= (idleThreshold - warningTime) &&
-        !this.idleWarningShown &&
-        isTracking &&
-        !this.pausedDueToIdle) {
-      this.idleWarningShown = true;
-
-      // Send idle warning to renderer
-      const mainWindow = this.getMainWindow();
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send(IPC_CHANNELS.IDLE_WARNING, {
-          secondsUntilIdle: warningTime
-        });
-      }
-
-      logger.info('Idle warning shown');
     }
 
     // Check if we should pause due to idle
@@ -137,7 +113,6 @@ class IdleDetector {
     }
 
     this.idleStartTime = null;
-    this.idleWarningShown = false;
   }
 
   /**
@@ -219,7 +194,6 @@ class IdleDetector {
     this.pausedDueToIdle = false;
     this.idleStartTime = null;
     this.pausedActivityId = null;
-    this.idleWarningShown = false;
   }
 }
 
