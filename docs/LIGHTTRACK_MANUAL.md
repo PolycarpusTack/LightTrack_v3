@@ -23,7 +23,7 @@ It does not take screenshots, read keystrokes or score productivity.
 
 Run `LightTrack Setup 3.0.0.exe`. The installer asks for a folder and adds desktop and Start menu shortcuts. The build is not code-signed yet, so Windows SmartScreen may warn before it runs.
 
-LightTrack opens its window when it starts. Only one copy runs at a time; starting it again brings the running copy to the front if its window is open (see [Known problems](#known-problems)).
+LightTrack opens its window when it starts. Only one copy runs at a time; starting it again brings the running copy's window to the front, also when it is hidden in the tray.
 
 Uninstalling keeps your data. To remove it too, delete `%APPDATA%\LightTrack` after uninstalling.
 
@@ -230,7 +230,6 @@ These work inside the window, not while you type in a field. LightTrack has no s
 |---|---|
 | Tracking does not start | Restart LightTrack; check that security software is not blocking it. |
 | The wrong project | Add a rule and use **Test** against the window title. A Salesforce case assignment comes before every other rule. |
-| The window does not come back after starting LightTrack again | Use the tray icon (see Known problems). |
 | No "You were away" question | The absence was shorter than 5 minutes; it was left out. |
 | Calendar not syncing | Check that the link starts with `https:` or `webcal:` and choose **Sync now**. |
 | Extension shows "Not connected" | Make sure LightTrack is running, check that port 41417 is not blocked, and pair again. |
@@ -238,7 +237,6 @@ These work inside the window, not while you type in a field. LightTrack has no s
 
 ## Known problems
 
-- **Starting LightTrack again does not show a hidden window.** The running copy only restores and focuses its window; if it is hidden in the tray, use the tray icon.
 - **No warning before the pause.** The app prepares a warning 30 seconds before idle, but the window does not show it.
 
 ---
@@ -305,11 +303,11 @@ Type errors fail the build. `npm run build:prod` turns off esbuild source maps a
 `src/main/index.js`, in order:
 
 1. `applyHarnessMode` (from `src/main/harness-mode.js`) runs before anything reads the user data path.
-2. `app.requestSingleInstanceLock()`; a second copy quits.
+2. `app.requestSingleInstanceLock()`; a second copy exits at once, and the running copy shows its window (`revealWindow`).
 3. `LightTrackApp.init()`: the logger, then `StorageManager` (which stops the app with an error box if the store key cannot be unlocked), `UpgradeManager.checkAndMigrate()`, `CalendarSyncService`, the auto-updater (disabled), `WindowManager`, `ActivityTracker` with the sleep and lock hooks, the extension pairing and server, `TrayManager`, the IPC registry with every handler, and auto-start tracking.
 4. Main refuses to start if a contract channel has no handler.
 
-`before-quit` saves the current activity once, through `runOnce` in `src/main/core/app-lifecycle.js`.
+`before-quit` saves the current activity once, through `runOnce` in `src/main/core/app-lifecycle.js`, and always exits, also when the cleanup fails.
 
 ## Process boundaries
 

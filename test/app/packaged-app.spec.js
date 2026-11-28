@@ -9,6 +9,7 @@
  * LIGHTTRACK_EXE overrides the executable (default: dist/win-unpacked/LightTrack.exe).
  */
 const { test, expect, _electron: electron } = require('@playwright/test');
+const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -1080,5 +1081,31 @@ test.describe('packaged application', () => {
     expect(outcome).toBe('Failed to delete activity. Please try again.');
     expect(errors.some(e => e.includes('[INVALID_REQUEST]'))).toBe(true);
     await app.close();
+  });
+  // Starting LightTrack again brings the running copy's window back, also from the tray.
+  test('a second start shows the window hidden in the tray', async () => {
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'lighttrack-second-'));
+    const { app } = await launch(profile);
+    const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible());
+    let second;
+    try {
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].hide());
+      expect(await visible()).toBe(false);
+
+      // The same profile holds the single-instance lock, so this copy hands over and exits.
+      // Piped output: with stdio 'ignore' Electron ends with 0xC0000409 instead of 0, which a
+      // start from a shortcut or from PowerShell does not.
+      second = spawn(EXE, [], { env: { ...process.env, LIGHTTRACK_HARNESS: '1', LIGHTTRACK_USER_DATA: profile }, stdio: 'pipe' });
+      second.stdout.resume();
+      second.stderr.resume();
+      const exitCode = await new Promise(resolve => second.on('exit', resolve));
+      expect(exitCode).toBe(0);
+
+      await expect.poll(visible, { timeout: 10000 }).toBe(true);
+    } finally {
+      if (second && second.exitCode === null) second.kill();
+      await app.close();
+      fs.rmSync(profile, { recursive: true, force: true });
+    }
   });
 });
