@@ -301,36 +301,41 @@ test.describe('packaged application', () => {
     await app.close();
   });
 
-  // B-10: the backup summary counts projects and tags, the file holds Salesforce cases,
-  // and the calendar URL can be removed.
-  test('backup summary counts projects and tags; calendar URL can be removed', async () => {
+  // B-10 and LT3-103: the backup is the full v3 export with a manifest. Its summary counts
+  // projects and tags, it holds Salesforce cases, it never holds the calendar URL, and
+  // the calendar URL can be removed.
+  test('backup is the v3 export with a manifest and no secrets; calendar URL can be removed', async () => {
     const { app, page, errors } = await launch(userData);
     try {
       page.on('dialog', dialog => dialog.accept());
       await page.evaluate(() => window.lightTrackAPI.salesforce.assignCase('00012345', 'B10 Client'));
-      // Keep the backup in the page instead of downloading it
-      await page.evaluate(() => {
-        window.__backup = null;
-        const create = URL.createObjectURL.bind(URL);
-        URL.createObjectURL = blob => { window.__backup = blob; return create(blob); };
-        HTMLAnchorElement.prototype.click = function () {};
-      });
+      // A saved calendar URL (it never syncs here) is stored protected and must stay out of the file
+      await page.evaluate(() => window.lightTrackAPI.calendar.setUrl('https://calendar.invalid/b10.ics'));
       const expected = await page.evaluate(async () => ({
         projects: (await window.lightTrackAPI.getProjects()).all.length,
-        tags: (await window.lightTrackAPI.getTags()).all.length
+        // Built-in tags live in the code; the file holds the tags the user added
+        tags: (await window.lightTrackAPI.getTags()).custom.length
       }));
 
+      const backupPath = path.join(userData, 'b10-backup.json');
+      await app.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+      }, backupPath);
       await page.locator('.nav-btn[data-view="settings"]').click();
       await openSettingsGroup(page, 'data');
       await page.locator('#backup-data-btn').click();
       await expect(page.locator('#backup-status')).toContainText(`${expected.projects} projects`);
       await expect(page.locator('#backup-status')).toContainText(`${expected.tags} tags`);
-      const backup = JSON.parse(await page.evaluate(() => window.__backup.text()));
-      expect(backup.data.mappings.salesforceCase).toMatchObject({ '00012345': expect.anything() });
-      expect(backup.stats).toMatchObject({ projectsCount: expected.projects, tagsCount: expected.tags });
 
-      // A saved calendar URL (it never syncs here) can be removed
-      await page.evaluate(() => window.lightTrackAPI.calendar.setUrl('https://calendar.invalid/b10.ics'));
+      const text = fs.readFileSync(backupPath, 'utf8');
+      const backup = JSON.parse(text);
+      expect(backup.format).toBe('lighttrack-v3-export');
+      expect(backup.sections.salesforceCaseMappings).toMatchObject({ '00012345': expect.anything() });
+      expect(backup.manifest.sections.projects.count).toBe(expected.projects);
+      expect(backup.manifest.sections.activities.count).toBe(backup.sections.activities.length);
+      expect(backup.manifest.excluded).toContain('settings.calendarIcsUrlProtected');
+      expect(text).not.toContain('calendar.invalid');
+      expect(text).not.toContain('dpapi:');
       await page.locator('.nav-btn[data-view="timer"]').click();
       await page.locator('.nav-btn[data-view="settings"]').click();
       await openSettingsGroup(page, 'calendar');

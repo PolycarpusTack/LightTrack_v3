@@ -144,6 +144,7 @@ contextBridge.exposeInMainWorld('lightTrackAPI', {
 
   // Data management and exports
   exportData: call('activities:export', fail('Failed to export data. Please try again.'), 'export data'),
+  exportBackup: call('data:export-backup', { useMainMessage: 'Failed to save the backup.' }, 'save backup'),
   // SAP export errors keep main's message (e.g. a validation error).
   previewSAPExport: call('activities:preview-sap', { useMainMessage: 'Failed to load the SAP preview.' }, 'load SAP preview'),
   exportToSAP: call('activities:export-sap', { useMainMessage: 'Failed to export to SAP. Please try again.' }, 'export to SAP'),

@@ -60,6 +60,7 @@ Every request and reply is checked against its schema in the contract. A refused
 | `removeActivityType` | `activityTypes:remove` | Remove a custom activity type |
 | `getTodayTotal` | `get-today-total` | Today's tracked seconds |
 | `exportData` | `activities:export` | Export all activities to CSV; returns the path, or null when cancelled |
+| `exportBackup` | `data:export-backup` | Save the full v3 export with its manifest (no tokens or keys); null when cancelled |
 | `previewSAPExport` | `activities:preview-sap` | SAP CSV preview rows |
 | `exportToSAP` | `activities:export-sap` | Write the SAP CSV; null when cancelled |
 | `clearOldActivities` | `clear-old-activities` | Delete activities older than N days (default 30) |

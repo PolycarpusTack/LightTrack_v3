@@ -228,7 +228,7 @@ Employee ID, Date, Project, Activity Type, Hours (decimal), SAP Code, Cost Cente
 ### Data
 - **Export CSV**: all activities
 - **Clear old data (30+ days)**
-- **Create backup**: all data as a JSON file (restoring is not available yet)
+- **Create backup**: activities, projects, rules, tags and settings as a JSON file with counts and checksums; extension pairings and the calendar link are left out (restoring is not available yet)
 - Browser extension: paired extensions, and **Disconnect all extensions**
 
 ### Customization

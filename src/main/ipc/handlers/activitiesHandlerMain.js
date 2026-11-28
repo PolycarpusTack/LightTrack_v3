@@ -10,6 +10,7 @@ const { toActivitiesCsv } = require('../../exports/activities-csv');
 const { IpcError } = require('../../../shared/ipc/errors');
 const { toWireActivity, toWireActivities } = require('../wire-activity');
 const { localDay } = require('../../core/local-day');
+const { buildV3Export } = require('../../migration/v3-export');
 
 /**
  * Activities Handler for main.js
@@ -206,6 +207,30 @@ class ActivitiesHandlerMain {
       }
 
       return null;
+    });
+
+    // Backup: the full v3 export with its manifest (LT3-103). Built from the store in
+    // main, so tokens and protected values never reach the window.
+    registry.handle('data:export-backup', async () => {
+      const backup = buildV3Export(this.store, { appVersion: app.getVersion() });
+      const result = await dialog.showSaveDialog({
+        defaultPath: path.join(app.getPath('documents'), `lighttrack-backup-${localDay()}.json`),
+        filters: [
+          { name: 'JSON Files', extensions: ['json'] },
+          { name: 'All Files', extensions: ['*'] }
+        ]
+      });
+      if (result.canceled || !result.filePath) return null;
+
+      await fs.writeFile(result.filePath, JSON.stringify(backup, null, 2), 'utf8');
+      const counts = backup.manifest.sections;
+      logger.info('Backup saved', { sections: Object.keys(counts).length, excluded: backup.manifest.excluded.length });
+      return {
+        filePath: result.filePath,
+        activities: counts.activities.count,
+        projects: counts.projects.count,
+        tags: counts.customTags.count
+      };
     });
 
     // SAP ByDesign export (LT3-007): rows are built here from stored activities.
