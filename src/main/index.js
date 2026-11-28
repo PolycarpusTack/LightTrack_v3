@@ -27,7 +27,7 @@ const UpgradeManager = require('./core/upgrade-manager');
 const { validateAndSanitizeActivity } = require('../shared/sanitize');
 const { IpcRegistry } = require('./ipc/registry');
 const { IpcError } = require('../shared/ipc/errors');
-const { runOnce } = require('./core/app-lifecycle');
+const { runOnce, revealWindow } = require('./core/app-lifecycle');
 
 
 class LightTrackApp {
@@ -427,15 +427,14 @@ app.on('before-quit', runOnce(async () => {
 
   try {
     await lightTrackApp.cleanup();
+    lightTrackApp.autoUpdater?.cleanup();
+    if (app.isReady()) globalShortcut.unregisterAll(); // throws before ready
   } catch (error) {
     logger.error('Error during cleanup:', error);
+  } finally {
+    // Always exit, even when the cleanup failed
+    app.exit(0);
   }
-
-  lightTrackApp.autoUpdater?.cleanup();
-  globalShortcut.unregisterAll();
-
-  // Now actually quit
-  app.exit(0);
 }));
 
 app.on('activate', () => {
@@ -448,17 +447,12 @@ app.on('activate', () => {
 // Prevent multiple instances
 if (!gotTheLock) {
   logger.warn('Another instance is already running');
-  app.quit();
+  // Nothing was started, so exit at once. app.quit() ran the before-quit cleanup before
+  // the app was ready, which threw and left this copy running.
+  app.exit(0);
 } else {
-  app.on('second-instance', () => {
-    // Someone tried to run a second instance
-    if (lightTrackApp.mainWindow) {
-      if (lightTrackApp.mainWindow.isMinimized()) {
-        lightTrackApp.mainWindow.restore();
-      }
-      lightTrackApp.mainWindow.focus();
-    }
-  });
+  // LightTrack was started again: bring this copy's window to the front, also from the tray
+  app.on('second-instance', () => revealWindow(lightTrackApp.mainWindow));
 
   // Start periodic updates after init
   app.whenReady().then(() => {

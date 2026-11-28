@@ -39,4 +39,16 @@ function runOnce(run) {
   };
 }
 
-module.exports = { isAllowedNavigation, runOnce };
+/**
+ * Bring the window to the front when LightTrack is started again: show it if it is
+ * hidden in the tray, restore it if it is minimised, then focus it.
+ * @param {Electron.BrowserWindow|null} win
+ */
+function revealWindow(win) {
+  if (!win || win.isDestroyed()) return;
+  if (!win.isVisible()) win.show();
+  if (win.isMinimized()) win.restore();
+  win.focus();
+}
+
+module.exports = { isAllowedNavigation, runOnce, revealWindow };
