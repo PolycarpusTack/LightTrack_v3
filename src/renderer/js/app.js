@@ -2472,9 +2472,9 @@ async function findAndDisplayMatchedRule(activity) {
     // Helper to get project from mapping value
     const getProject = (value) => typeof value === 'string' ? value : value?.project;
 
-    // Check app name mappings
+    // Check app rules on the title and program name, the text tracking matches them on
     for (const [pattern, value] of Object.entries(appMappings)) {
-      if (testPattern(pattern, appName) && getProject(value) === activityProject) {
+      if (testPattern(pattern, `${title} ${appName}`) && getProject(value) === activityProject) {
         Elements.matchedRuleText.textContent = `App rule "${pattern}"`;
         Elements.matchedRuleInfo.style.display = 'block';
         return;

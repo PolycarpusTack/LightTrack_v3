@@ -1005,6 +1005,32 @@ test.describe('packaged application', () => {
     }
   });
 
+  // The edit dialog names the app rule that put an activity on its project, also when the
+  // rule matched the window title (tracking matches app rules on title and program name).
+  test('edit dialog names an app rule that matched the title', async () => {
+    const seeded = fs.mkdtempSync(path.join(os.tmpdir(), 'lighttrack-harness-rule-'));
+    const date = localDateISO();
+    const at = time => new Date(`${date}T${time}:00`).getTime();
+    fs.writeFileSync(path.join(seeded, 'config.json'), JSON.stringify({
+      projectMappings: { 'Quarterly plan': 'Planning' },
+      activities: [
+        { id: 'by-title', app: 'Word', title: 'Quarterly plan.docx - Word', project: 'Planning', date,
+          startTime: at('09:00'), endTime: at('10:00'), duration: 3600, actualDuration: 3600 }
+      ]
+    }));
+    const { app, page, errors } = await launch(seeded);
+    try {
+      await page.locator('#activity-list .activity', { hasText: 'Word' }).first().click();
+      await expect(page.locator('#matched-rule-text')).toHaveText('App rule "Quarterly plan"');
+      await expect(page.locator('#matched-rule-info')).toBeVisible();
+      await page.locator('#modal-cancel').click();
+      expect(errors).toEqual([]);
+    } finally {
+      await app.close();
+      fs.rmSync(seeded, { recursive: true, force: true });
+    }
+  });
+
   // #45: a failed request shows an error toast instead of an empty view.
   test('shows a failed request to the user', async () => {
     const { app, page } = await launch(userData);
