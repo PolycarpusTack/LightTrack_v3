@@ -171,6 +171,9 @@ export const CONTRACT = {
 
   // Exports
   'activities:export': spec(z.tuple([]), z.string().nullable(), 'Export all activities to CSV; returns the path, or null when cancelled'),
+  'data:export-backup': spec(z.tuple([]),
+    z.strictObject({ filePath: z.string(), activities: z.number().int(), projects: z.number().int(), tags: z.number().int() }).nullable(),
+    'Save the full v3 export with its manifest (no tokens or keys); null when cancelled'),
   'activities:preview-sap': spec(z.tuple([SapRequest]), z.looseObject({ rows: z.array(z.looseObject({})) }), 'SAP CSV preview rows'),
   'activities:export-sap': spec(z.tuple([SapRequest]),
     z.looseObject({ success: z.boolean(), filePath: z.string(), recordCount: z.number() }).nullable(),

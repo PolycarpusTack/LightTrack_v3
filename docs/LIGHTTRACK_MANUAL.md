@@ -182,7 +182,7 @@ The link is stored encrypted and is never written to the log.
 
 - **Export CSV**: all activities. Columns: Date, Start Time, End Time, Duration (min), App, Title, Project, Billable. Cells that a spreadsheet would run as a formula are written as text.
 - **Clear old data (30+ days)**: permanently deletes activities that started more than 30 days ago, after showing how many. Nothing else is deleted.
-- **Create backup**: a JSON file with your activities, settings, rules, tags, projects and activity types. It leaves out focus sessions, calendar meetings and extension pairings. Restoring is not available yet.
+- **Create backup**: saves a JSON file, by default `lighttrack-backup-YYYY-MM-DD.json` in Documents. It holds your activities, projects, activity types, tags you added, all rules, Salesforce cases, focus sessions, Pomodoro and break settings, and settings, plus a manifest with a count and a SHA-256 checksum for each part. It never holds extension pairings, the calendar link or the meetings fetched from it, or update preferences; the manifest lists what was left out by name. It needs no network. The status line shows how many activities, projects and tags were saved. Restoring is not available yet.
 - **Disconnect all extensions**: unpairs every browser extension.
 
 ## Browser extension

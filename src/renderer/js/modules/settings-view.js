@@ -1249,69 +1249,25 @@
   // ============= Backup =============
 
   /**
-   * Create a full backup of all data
+   * Save a backup: the full v3 export with its manifest, built in main so tokens and
+   * protected values never reach the window (LT3-103).
    */
   async function createBackup(statusEl) {
     try {
       if (statusEl) {
+        statusEl.hidden = false;
         statusEl.style.display = 'block';
-        statusEl.textContent = 'Creating backup...';
+        statusEl.textContent = 'Saving backup...';
       }
-
-      // Gather all data (fetch mappings in parallel using shared helper)
-      const [activities, settings, mappings, tags, projects, activityTypes, salesforceCases] = await Promise.all([
-        window.lightTrackAPI.getActivities(),
-        window.lightTrackAPI.getSettings(),
-        fetchAllMappings(),
-        window.lightTrackAPI.getTags(),
-        window.lightTrackAPI.getProjects(),
-        window.lightTrackAPI.getActivityTypes(),
-        window.lightTrackAPI.salesforce.getCaseMappings()
-      ]);
-      // Tags, projects and types come as { system, custom, all } (B-10)
-      const countOf = group => (Array.isArray(group) ? group : group?.all || []).length;
-      const counts = { projects: countOf(projects), tags: countOf(tags) };
-
-      const backupData = {
-        version: '3.0.0',
-        backupDate: new Date().toISOString(),
-        data: {
-          activities,
-          settings,
-          mappings: {
-            app: mappings.app,
-            url: mappings.url,
-            jira: mappings.jira,
-            meeting: mappings.meeting,
-            salesforceCase: salesforceCases || {}
-          },
-          tags,
-          projects,
-          activityTypes
-        },
-        stats: {
-          activitiesCount: activities.length,
-          projectsCount: counts.projects,
-          tagsCount: counts.tags
-        }
-      };
-
-      // Create blob and trigger download
-      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const dateStr = new Date().toISOString().split('T')[0];
-      a.href = url;
-      a.download = `lighttrack-backup-${dateStr}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
+      const saved = await window.lightTrackAPI.exportBackup();
+      if (!saved) {
+        if (statusEl) statusEl.textContent = 'Backup not saved.';
+        return;
+      }
       if (statusEl) {
-        statusEl.textContent = `Backup created: ${activities.length} activities, ${counts.projects} projects, ${counts.tags} tags`;
+        statusEl.textContent = `Backup saved: ${saved.activities} activities, ${saved.projects} projects, ${saved.tags} tags`;
       }
-      showNotification('Backup created successfully', 'success');
+      showNotification('Backup saved', 'success');
     } catch (error) {
       console.error('Backup failed:', error);
       if (statusEl) {

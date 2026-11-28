@@ -48,7 +48,7 @@ describe.each(DOCS)('manual references in %s', doc => {
 
   test('manual references: every file name exists', () => {
     // Files the app or the harness writes at run time, not in the repository
-    const written = new Set(['config.json', 'window.html']);
+    const written = new Set(['config.json', 'window.html', 'lighttrack-backup-YYYY-MM-DD.json']);
     // Package names such as sql.js look like file names
     const pkg = require('../../package.json');
     const packages = new Set(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }));
