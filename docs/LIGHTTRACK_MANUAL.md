@@ -352,6 +352,18 @@ Moving v3 data in (`src/main/migration`):
 - `v3-import.ts` checks an export against its manifest, then imports activities as raw evidence (source `import`, v3 id kept, other v3 fields in `details`), projects with one SAP code version from the earliest activity day, and rules in their v3 order. A rule naming a missing project creates it. Running it again adds nothing. Invalid records are reported by id and reason.
 - `migrateV3Store` saves the database only when the import is verified and passes the integrity check, and only reads the store. The app does not call it yet.
 
+Backup and restore of the database (`src/main/persistence/backup.ts`; the app does not call these yet):
+
+- `backupDatabase(db, file)` writes a snapshot, encrypted like the database, and `<file>.manifest.json` with the schema version, the row count per table and the file's SHA-256. It is refused inside a transaction.
+- `restoreDatabase(active, file, { key })` refuses a backup that has no manifest, no longer matches it, comes from a newer schema, cannot be decrypted with the key, or fails the integrity or reference check. It migrates an older backup on a copy, keeps the current file as `<active>.pre-restore.bak`, and only then puts the copy in place. Until that last step the current database is unchanged, and the backup is never changed.
+
+Recovering by hand, with LightTrack closed:
+
+1. If a restore went wrong, `<active>.pre-restore.bak` is the database as it was before the restore. Copy it over `lighttrack.db`.
+2. If a migration went wrong, `lighttrack.db.pre-v<N>.bak` is the database before migration N. Copy it over `lighttrack.db` and use the version of LightTrack that wrote it.
+3. Leftover `*.tmp-*` or `*.restore-check-*` files next to the database are unfinished writes and can be deleted.
+4. The files are encrypted with this Windows account's key; they cannot be opened on another account or computer.
+
 Repository rules:
 
 - Input is checked with Zod before any SQL runs (`src/main/persistence/repositories/validation.ts`).

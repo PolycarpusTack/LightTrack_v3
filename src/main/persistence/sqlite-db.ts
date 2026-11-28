@@ -18,7 +18,10 @@ export type DatabaseErrorCode =
   | 'NOT_A_DATABASE'    // the file is neither SQLite nor a LightTrack encrypted database
   | 'NEWER_SCHEMA'      // written by a newer LightTrack
   | 'MIGRATION_FAILED'  // a migration failed; the file on disk is unchanged
-  | 'INTEGRITY';        // integrity or foreign-key check failed
+  | 'INTEGRITY'         // integrity or foreign-key check failed
+  | 'IN_TRANSACTION'    // a backup was asked for in the middle of a transaction
+  | 'NO_MANIFEST'       // a backup without a readable manifest
+  | 'BACKUP_CHANGED';   // a backup that no longer matches its manifest
 
 export class DatabaseError extends Error {
   constructor(readonly code: DatabaseErrorCode, message: string) {
@@ -178,12 +181,22 @@ export class SqliteDb {
     return Boolean(this.key);
   }
 
-  /** Persist the in-memory database atomically, encrypted when a key was given. */
-  save(): void {
+  /** True inside transaction() (or a savepoint). */
+  get inTransaction(): boolean {
+    return this.depth > 0;
+  }
+
+  /** The whole database as file bytes, encrypted when a key was given. */
+  snapshot(): Uint8Array {
     const plain = this.db.export();
     // export() resets the connection's pragmas in sql.js; turn foreign keys back on.
     this.db.run('PRAGMA foreign_keys = ON;');
-    writeFileAtomic(this.filePath, this.key ? encryptBytes(plain, this.key) : plain);
+    return this.key ? encryptBytes(plain, this.key) : plain;
+  }
+
+  /** Persist the in-memory database atomically, encrypted when a key was given. */
+  save(): void {
+    writeFileAtomic(this.filePath, this.snapshot());
   }
 
   close(): void {
