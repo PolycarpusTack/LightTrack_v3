@@ -382,7 +382,7 @@ Never log window titles, page addresses, tokens, pairing codes or the calendar l
   - Package first: `npm run electron:build:win`.
 - Doc checks:
   - `test/baseline/ipc-reference.test.js` keeps `docs/API_DOCUMENTATION.md` in step with the contract. Regenerate it with `UPDATE_IPC_REFERENCE=1 npx jest --config jest.baseline.config.js -t "ipc reference"`.
-  - `test/baseline/manual-references.test.js` checks this manual's references.
+  - `test/baseline/manual-references.test.js` checks the references in this manual and in `README.md`: files, links, npm scripts, shortcuts and variables.
 
 Never move a failing test aside; fix it or the code. Test data must be made up: no customer names, real issue keys, credentials or real window titles.
 
