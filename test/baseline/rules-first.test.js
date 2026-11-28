@@ -50,8 +50,18 @@ describe('tester and tracker agree (C-4-T2)', () => {
     ['*Outlook*', 'Inbox - Microsoft Outlook', true],
     ['*/pull/*', 'https://github.com/x/y/pull/3', true],
     ['Visual Studio', 'visual studio code', true],
-    ['/(a+)+$/', 'aaaa', false] // refused as unsafe, in both places
+    ['/(a+)+$/', 'aaaa', false], // refused as unsafe, in both places
+    // Without the i flag: the text as it is, or in lower case (tracking matched lower case only)
+    ['/JIRA-\\d+/', 'Fix JIRA-42 today', true],
+    ['/outlook/', 'Inbox - Outlook', true],
+    ['/JIRA-\\d+/', 'Fix jira-42 today', false]
   ];
+
+  test('tester and tracker agree: a meeting rule with capitals matches the subject as written', () => {
+    const teams = { owner: { name: 'Microsoft Teams' }, title: 'Sprint Planning | Microsoft Teams' };
+    expect(compileRulePattern('/Planning/')('Sprint Planning')).toBe(true);
+    expect(parserWith({ meeting: { '/Planning/': 'Hit' } }).parse(teams).project).toBe('Hit');
+  });
 
   test.each(cases)('tester and tracker agree: %s on "%s"', (pattern, text, expected) => {
     const matcher = compileRulePattern(pattern);

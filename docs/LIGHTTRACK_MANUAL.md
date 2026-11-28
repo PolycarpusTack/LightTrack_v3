@@ -126,9 +126,9 @@ Each rule sets the project and, optionally, the activity type, SAP code, cost ce
 
 - Plain text matches anywhere, ignoring case: `Visual Studio`.
 - `*` stands for any characters: `*Outlook*`.
-- `/.../flags` is a regular expression: `/JIRA-\d+/i`. One that could be very slow is refused.
+- `/.../flags` is a regular expression: `/JIRA-\d+/i`. Without the `i` flag it matches the text as written or in lower case; with `i`, in any case. One that could be very slow is refused.
 
-**Test** checks a pattern against sample text with the same matcher tracking uses. Tracking lower-cases the text for app and meeting rules, so give a regular expression the `i` flag (see [Known problems](#known-problems)). In a rule form, `Enter` adds or updates and `Escape` cancels.
+**Test** checks a pattern against sample text the same way tracking does. In a rule form, `Enter` adds or updates and `Escape` cancels.
 
 ### Salesforce cases
 
@@ -238,7 +238,6 @@ These work inside the window, not while you type in a field. LightTrack has no s
 
 ## Known problems
 
-- **Test and tracking can disagree on capitals.** Tracking lower-cases the text before app and meeting rules see it; Test does not. A regular expression without the `i` flag that contains capitals, such as `/JIRA-\d+/`, passes Test but never matches in tracking.
 - **Starting LightTrack again does not show a hidden window.** The running copy only restores and focuses its window; if it is hidden in the tray, use the tray icon.
 - **No warning before the pause.** The app prepares a warning 30 seconds before idle, but the window does not show it.
 
