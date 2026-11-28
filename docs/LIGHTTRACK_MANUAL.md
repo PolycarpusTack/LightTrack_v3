@@ -344,7 +344,15 @@ Never loosen a schema to `z.any()` or `z.unknown()` to make a reply pass.
 - files saved atomically and encrypted with AES-256-GCM (`src/main/persistence/file-crypto.ts`);
 - a backup copy before each migration.
 
-Only tests open it. Moving the app onto it is LT3-102; see ADR 0004 and ADR 0005 in `docs/adr`.
+Only tests open it so far. LT3-102 adds repositories in `src/main/persistence/repositories`, and LT3-104 moves the data in; see ADR 0004 and ADR 0005 in `docs/adr`.
+
+Repository rules:
+
+- Input is checked with Zod before any SQL runs (`src/main/persistence/repositories/validation.ts`).
+- Every failure is a `RepositoryError` (`src/main/persistence/repository-error.ts`) with the code `VALIDATION`, `CONFLICT`, `NOT_FOUND` or `PERSISTENCE`. Messages name fields, never stored values.
+- Work that changes several records runs in `db.transaction`. Inside another transaction it becomes a savepoint, so an inner failure undoes only its own work.
+- Repositories change the database in memory; whoever opened it calls `save()`.
+- Raw activity is never changed in place. A correction is a revision, and reads apply the revisions in order; `original()` returns the record as stored.
 
 `UpgradeManager` (`src/main/core/upgrade-manager.js`) compares the running version with the one stored in `.version`. A fresh install gets the default settings; a stored value is never overwritten. Do not rewrite users' stored activities in bulk.
 
