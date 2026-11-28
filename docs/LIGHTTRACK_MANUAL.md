@@ -237,7 +237,7 @@ These work inside the window, not while you type in a field. LightTrack has no s
 
 ## Known problems
 
-- **No warning before the pause.** The app prepares a warning 30 seconds before idle, but the window does not show it.
+- **The matched-rule note can miss an app rule.** The edit dialog checks app rules against the program name only, while tracking also uses the window title, so an app rule that matched on the title shows no note.
 
 ---
 
