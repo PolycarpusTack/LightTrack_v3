@@ -62,6 +62,8 @@ export class SqliteDb {
   /** True when there was no database before open() (no file, or an empty one). */
   readonly isNew: boolean;
   private readonly db: Database;
+  /** Open transactions; an inner one is a savepoint. */
+  private depth = 0;
 
   private constructor(
     SQL: SqlJsStatic,
@@ -136,15 +138,37 @@ export class SqliteDb {
     return this.all<T>(sql, params)[0];
   }
 
-  /** Run fn inside a transaction; roll back if it throws. */
+  /** Run the same statement once for each set of parameters, prepared once. */
+  runMany(sql: string, rows: readonly BindParams[]): void {
+    const stmt = this.db.prepare(sql);
+    try {
+      for (const params of rows) stmt.run(params);
+    } finally {
+      stmt.free();
+    }
+  }
+
+  /**
+   * Run fn inside a transaction; roll back if it throws. Inside another transaction this
+   * is a savepoint, so a failure undoes only fn's own work and an outer failure undoes all.
+   */
   transaction<T>(fn: (db: SqliteDb) => T): T {
-    this.db.run('BEGIN');
+    const savepoint = this.depth > 0 ? `sp${this.depth}` : null;
+    this.db.run(savepoint ? `SAVEPOINT ${savepoint}` : 'BEGIN');
+    this.depth++;
     try {
       const result = fn(this);
-      this.db.run('COMMIT');
+      this.depth--;
+      this.db.run(savepoint ? `RELEASE ${savepoint}` : 'COMMIT');
       return result;
     } catch (error) {
-      this.db.run('ROLLBACK');
+      this.depth--;
+      if (savepoint) {
+        this.db.run(`ROLLBACK TO ${savepoint}`);
+        this.db.run(`RELEASE ${savepoint}`);
+      } else {
+        this.db.run('ROLLBACK');
+      }
       throw error;
     }
   }
