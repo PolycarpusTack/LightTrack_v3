@@ -76,20 +76,22 @@ describe('idle decision (B-4)', () => {
     await trackFor(tracker, clock, 1);
     const id = tracker.currentActivity.id;
 
+    await trackFor(tracker, clock, 40); // the 200 s before the pause are counted as tracked
     await goIdleAndReturn(tracker, clock, 200, 12 * MIN);
     expect(sent(send, 'tracking-paused')).toHaveLength(1);
     const [period] = sent(send, 'idle-return');
     expect(period).toMatchObject({ duration: 12 * 60 });
     const before = saved.get(id).duration;
+    const afterPause = 12 * 60 - 200;
 
     await trackFor(tracker, clock, 1); // tracking resumes on the same record
     expect(tracker.currentActivity.id).toBe(id);
     await tracker.handleIdleTimeDecision(true);
 
-    expect(saved.get(id).duration).toBe(before + 12 * 60);
+    expect(saved.get(id).duration).toBe(before + afterPause);
     // The resumed activity carries the added time, so its next save keeps it.
     await tracker.saveActivity();
-    expect(saved.get(id).duration).toBeGreaterThanOrEqual(before + 12 * 60);
+    expect(saved.get(id).duration).toBeGreaterThanOrEqual(before + afterPause);
   });
 
   test('idle decision: leave out adds nothing and records the period on the paused activity', async () => {
@@ -103,6 +105,35 @@ describe('idle decision (B-4)', () => {
 
     expect(saved.get(id).duration).toBe(before);
     expect(saved.get(id).idlePeriods).toEqual([expect.objectContaining({ duration: 12 * 60, excluded: true })]);
+  });
+
+  // The tracker keeps counting until the threshold is reached, so the minutes between the
+  // last input and the pause are already on the activity; count as work adds the rest only.
+  test('idle decision: count as work counts the threshold minutes once', async () => {
+    const { tracker, saved, clock } = setup();
+    await trackFor(tracker, clock, 3);
+    const id = tracker.currentActivity.id;
+    const atLastInput = tracker.currentActivity.duration;
+
+    await trackFor(tracker, clock, 40); // no input for 200 s; still counted until the pause
+    await goIdleAndReturn(tracker, clock, 200, 12 * MIN);
+    expect(saved.get(id).duration).toBe(atLastInput + 200);
+    await tracker.handleIdleTimeDecision(true);
+
+    expect(saved.get(id).duration).toBe(atLastInput + 12 * 60);
+  });
+
+  test('idle decision: leave out keeps only the threshold minutes', async () => {
+    const { tracker, saved, clock } = setup();
+    await trackFor(tracker, clock, 3);
+    const id = tracker.currentActivity.id;
+    const atLastInput = tracker.currentActivity.duration;
+
+    await trackFor(tracker, clock, 40);
+    await goIdleAndReturn(tracker, clock, 200, 12 * MIN);
+    await tracker.handleIdleTimeDecision(false);
+
+    expect(saved.get(id).duration).toBe(atLastInput + 200);
   });
 
   test('idle decision: a 2-minute absence shows no prompt, 12 minutes does', async () => {

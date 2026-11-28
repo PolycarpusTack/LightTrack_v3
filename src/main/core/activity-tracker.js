@@ -739,7 +739,8 @@ class ActivityTracker {
 
     // Mark current activity as having idle time
     if (this.currentActivity) {
-      this.idleDetector.setPausedActivity(this.currentActivity.id);
+      // lastActiveTime is where the last sample's counted time ends
+      this.idleDetector.setPausedActivity(this.currentActivity.id, this.lastActiveTime);
       this.currentActivity.isIdle = true;
       this.currentActivity.idleStartTime = idleStartTime;
 

@@ -27,6 +27,8 @@ class IdleDetector {
     this.lastIdlePeriod = null;
     // The activity that was open when tracking paused; the decision applies to it (B-4)
     this.pausedActivityId = null;
+    // How far the tracker had counted that activity when it paused, in ms
+    this.pausedCountedUntil = null;
 
     // Bind methods
     this.checkIdle = this.checkIdle.bind(this);
@@ -119,9 +121,11 @@ class IdleDetector {
       end: idleEnd.toISOString(),
       duration: idleDuration,
       minutes: idleMinutes,
-      activityId: this.pausedActivityId
+      activityId: this.pausedActivityId,
+      countedUntil: this.pausedCountedUntil
     };
     this.pausedActivityId = null;
+    this.pausedCountedUntil = null;
 
     // Notify ActivityTracker
     this.onIdleReturn(this.lastIdlePeriod);
@@ -136,9 +140,14 @@ class IdleDetector {
     this.idleWarningShown = false;
   }
 
-  /** Remember the activity that was open when tracking paused for idle. */
-  setPausedActivity(activityId) {
+  /**
+   * Remember the activity that was open when tracking paused for idle, and how far the
+   * tracker had counted it: the minutes between the last input and the pause are
+   * already on it, so counting the absence as work adds only the time after that.
+   */
+  setPausedActivity(activityId, countedUntilMs = null) {
     this.pausedActivityId = activityId ?? null;
+    this.pausedCountedUntil = Number.isFinite(countedUntilMs) ? countedUntilMs : null;
   }
 
   /**
@@ -163,8 +172,9 @@ class IdleDetector {
     const isOpen = currentActivity && String(currentActivity.id) === String(stored.id);
 
     if (wasWorking) {
-      const add = period.duration;
       const idleEnd = Date.parse(period.end);
+      const from = Math.max(Date.parse(period.start), period.countedUntil ?? -Infinity);
+      const add = Math.max(0, Math.floor((idleEnd - from) / 1000));
       const storedEnd = typeof stored.endTime === 'number' ? stored.endTime : Date.parse(stored.endTime);
       const updates = {
         duration: (stored.duration || 0) + add,

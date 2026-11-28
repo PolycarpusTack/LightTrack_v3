@@ -1,8 +1,8 @@
 # LightTrack v3: status and pickup
 
 **Last updated:** 2026-11-28
-**`main`:** `728cc7f`, CI green. Open: the manual PR, which carries this status.
-**Next step:** the remaining follow-ups under "Next", one PR each, then LT3-102 (#13). Branch from `main`.
+**`main`:** `f69c63a`, CI green. Open: the idle count PR, which carries this status.
+**Next step:** the problems found while writing the manual (owner, 2026-11-28: fix them first, the safest route), one PR each, then the README, then LT3-102 (#13). Branch from `main`.
 
 ## Where we are
 
@@ -57,10 +57,11 @@ The first-release workflow (approval, booking lines, CSV hand-off, RDP) is still
 - **#94 jsdom removed.** `jest-environment-jsdom` was used only by the legacy suite removed in #92. It is gone from `package.json`, and the lockfile was rewritten with npm 10, which drops 600 lines.
 - **#95 IPC reference.** `docs/API_DOCUMENTATION.md` described 40 calls (`activities.*`, `health.*`, `rpg.*` and others), and none of them exist. It is replaced by a reference generated from the contract and the preload: the 73 window methods with their channel and description, and the 7 events. `test/baseline/ipc-reference.test.js` fails when the file falls behind; CONTRIBUTING says how to regenerate it.
 - **#96 Harness failure capture.** A failed packaged-app test now leaves `window.png`, `window.html` and `window.txt` (URL and window errors) in its folder under `test-results/app`. Tests close their app in `finally`, before `afterEach` runs, so `launch()` keeps the window's state just before each close. Checked with a forced failure; a passing test writes nothing. This is for the timeout after `page.reload()` in "load failure shows an error state with Retry".
+- **#97 Manual rewritten against the code.** `docs/LIGHTTRACK_MANUAL.md` (2,380 lines, January 2025) described folders, scripts, shortcuts and an API that do not exist. It is replaced by a shorter manual: a user part (views, tracking and idle, rules, settings, calendar, data, extension, privacy, troubleshooting, known problems) and a developer part (set-up, layout, build, start-up, process boundaries, IPC, data, logging, tests, variables, updates). Every claim was checked against the code, then checked again by a separate read-only pass, which found 13 mistakes that were corrected. `test/baseline/manual-references.test.js` fails when the manual names a file, npm script, shortcut or `LIGHTTRACK_` variable that does not exist; the old manual fails it. Help put "Default project" under Tracking; it is under Schedule > Defaults, and Help now says so.
 
 ## In review
 
-- **Manual rewritten against the code.** `docs/LIGHTTRACK_MANUAL.md` (2,380 lines, January 2025) described folders, scripts, shortcuts and an API that do not exist. It is replaced by a shorter manual: a user part (views, tracking and idle, rules, settings, calendar, data, extension, privacy, troubleshooting, known problems) and a developer part (set-up, layout, build, start-up, process boundaries, IPC, data, logging, tests, variables, updates). Every claim was checked against the code, then checked again by a separate read-only pass, which found 13 mistakes that were corrected. `test/baseline/manual-references.test.js` fails when the manual names a file, npm script, shortcut or `LIGHTTRACK_` variable that does not exist; the old manual fails it. Help put "Default project" under Tracking; it is under Schedule > Defaults, and Help now says so.
+- **Count as work counts the idle threshold once.** The tracker keeps counting until the idle threshold is reached, so the minutes between the last input and the pause were already on the activity, and "Count as work" added the whole absence from the last input on top: 200 s too much in the test, 180 s with the default threshold. The tracker now passes how far it had counted the activity when it paused (`setPausedActivity(id, countedUntil)`), and the decision adds only the time after that. "Leave out" is unchanged. The B-4 test "count as work after it resumed" assumed those minutes were never counted (its clock did not move before the pause); it now runs the tracker through them.
 
 The owner confirmed on 2026-11-27 that the records since October appear after installing the 2026-11-26 build.
 
@@ -154,9 +155,9 @@ Recorded in the plan's decisions table, plus those of 2026-11-26:
 
 ## Next (in order)
 
-1. **Epic C follow-ups** (owner, 2026-11-28), one PR each: the idle default (#93); remove `jest-environment-jsdom` (#94); `docs/API_DOCUMENTATION.md` generated from the contract (#95); the harness saves a screenshot and the page HTML when a test fails (#96) ("load failure shows an error state with Retry" timed out after `page.reload()` twice in about ten full runs, never alone); rewrite `docs/LIGHTTRACK_MANUAL.md` against the code (in review).
-2. **Found while writing the manual** (owner to decide whether they go before LT3-102; each is in the manual's Known problems):
-   - **Count as work counts the idle threshold twice.** The tracker credits the time from the last input up to the pause; `handleIdleTimeDecision` then adds the whole absence from the last input (`src/main/core/idle-detector.js`), so the threshold (180 s by default) is added again. This affects the owner's B-4 check.
+1. **Epic C follow-ups** (owner, 2026-11-28), one PR each: the idle default (#93); remove `jest-environment-jsdom` (#94); `docs/API_DOCUMENTATION.md` generated from the contract (#95); the harness saves a screenshot and the page HTML when a test fails (#96) ("load failure shows an error state with Retry" timed out after `page.reload()` twice in about ten full runs, never alone); rewrite `docs/LIGHTTRACK_MANUAL.md` against the code (#97).
+2. **Found while writing the manual** (owner, 2026-11-28: fix before LT3-102, one PR each; each open one is in the manual's Known problems):
+   - (in review) **Count as work counts the idle threshold twice.** The tracker credits the time from the last input up to the pause; `handleIdleTimeDecision` then adds the whole absence from the last input (`src/main/core/idle-detector.js`), so the threshold (180 s by default) is added again. This affects the owner's B-4 check.
    - **Rule Test and tracking disagree on capitals.** App and meeting rules match lower-cased text (`title-parser.js`), the Test button the text as typed, so `/JIRA-\d+/` passes Test and never matches.
    - **A second start does not show a hidden window.** The `second-instance` handler restores and focuses but never calls `show()`.
    - **The idle warning is never shown.** Main sends `idle-warning` 30 s before the pause; the preload does not pass it on.
@@ -165,7 +166,7 @@ Recorded in the plan's decisions table, plus those of 2026-11-26:
 
 ## Working notes
 
-- Gates: `npm run lint`, `npm run typecheck`, `npm run test:ci` (baseline Jest, TS via ts-jest; 272 tests), `npm run build` (into `out/`), `npm run security:audit`, `npm run electron:build:win` (production build and installer), `npm run test:app` (harness, 26 tests, against `dist/win-unpacked`; set `LIGHTTRACK_EXE` to test another build).
+- Gates: `npm run lint`, `npm run typecheck`, `npm run test:ci` (baseline Jest, TS via ts-jest; 274 tests), `npm run build` (into `out/`), `npm run security:audit`, `npm run electron:build:win` (production build and installer), `npm run test:app` (harness, 26 tests, against `dist/win-unpacked`; set `LIGHTTRACK_EXE` to test another build).
 - The harness tests a packaged build, not the source: repackage after every source change. Without touching `dist/`: `npm run build:prod && npx electron-builder --win --dir --publish never --config.directories.output=<scratch dir>`, then `LIGHTTRACK_EXE=<scratch dir>/win-unpacked/LightTrack.exe npm run test:app`.
 - On a busy machine the full harness run can fail in "stores a manual entry" (timeout) and "keeps row actions visible" (it needs that entry). Both pass alone and in CI. Trust CI, and read the error before blaming load.
 - Lockfile: CI installs with npm 10 (Node 22). A lockfile written by npm 11 can fail `npm ci` there. After changing dependencies run `npx npm@10 install --package-lock-only`.
