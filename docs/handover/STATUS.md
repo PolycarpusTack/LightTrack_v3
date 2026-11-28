@@ -1,8 +1,8 @@
 # LightTrack v3: status and pickup
 
 **Last updated:** 2026-11-28
-**`main`:** `b92081e`, CI green. Open: LT3-102 part 3, which carries this status.
-**Next step:** LT3-102 (#13) in five PRs (see Next); parts 1 and 2 are merged (#104, #105), part 3 is in review. Branch from `main`.
+**`main`:** `b520321`, CI green. Open: LT3-102 part 4, which carries this status.
+**Next step:** LT3-102 (#13) in five PRs (see Next); parts 1 to 3 are merged (#104 to #106), part 4 is in review. Branch from `main`.
 
 ## Where we are
 
@@ -66,10 +66,11 @@ The first-release workflow (approval, booking lines, CSV hand-off, RDP) is still
 - **#103 README rewritten against the code.** It listed shortcuts the app does not have (`Ctrl+N`, `Ctrl+S`, `Ctrl+E`, `Ctrl+F`, `Ctrl+A`, `Ctrl+Shift+L`, `Ctrl+Shift+I`), a 5-minute idle default, scroll on the tray icon, restore from backup and Chart.js. It is now a short front page (what it is, first steps, privacy, the developer commands) that links to the manual instead of repeating it. `test/baseline/manual-references.test.js` now checks the README too, and relative links in both; it also matches whole shortcuts (`Ctrl+S` passed before because Help has `Ctrl+Shift+T`) and whole variable names.
 - **#104 LT3-102 part 1: repository base and raw activity.** `RepositoryError` with the codes VALIDATION, CONFLICT, NOT_FOUND and PERSISTENCE, and SQLite constraint failures mapped onto them; shared Zod checks for ids, instants (stored as UTC ISO), local days and IANA time zones; `SqliteDb.transaction` nests as savepoints, and `runMany` prepares a statement once. `RawActivityRepository`: add, addMany (all or nothing), find/get, findBySource (repeatable import), revise (descriptive fields only, never times), original, revisionsOf, and listByLocalDate with revisions applied. A test stores 50,000 records over a year and checks that a week is read through `idx_raw_activity_local_date` within one second. Not used by the app yet.
 - **#105 LT3-102 part 2: projects and SAP code versions.** `ProjectRepository`: create, find/get, findByName (ignoring case), list (archived only when asked), rename, archive, restore and delete. Names are unique ignoring case; a system project cannot be renamed or deleted; a project with worklogs or rules cannot be deleted (CONFLICT; archive it). Code versions are valid from a local day up to the day the next starts: `addCodeVersion` closes the open version in the same transaction and refuses a start that is not after it; `codeVersionAt(project, day)` finds the version for a day. The LT3-201 fields (client, colour, validity) come with that item.
+- **#106 LT3-102 part 3: mapping rules.** `MappingRuleRepository`: create (at the end of its kind), find/get, list (in the order they are tried), update, move and delete; positions stay 1, 2, 3 ... within a kind. Patterns are checked with `compileRulePattern`, the matcher tracking and Test use, so a rule that could never match is refused when saved; a JIRA rule is a project key in upper case. A repeated pattern in a kind is CONFLICT, a missing project NOT_FOUND, and a project with rules cannot be deleted.
 
 ## In review
 
-- **LT3-102 part 3: mapping rules.** `MappingRuleRepository`: create (at the end of its kind), find/get, list (in the order they are tried), update, move and delete; positions stay 1, 2, 3 ... within a kind. Patterns are checked with `compileRulePattern`, the matcher tracking and Test use, so a rule that could never match is refused when saved; a JIRA rule is a project key in upper case. A repeated pattern in a kind is CONFLICT, a missing project NOT_FOUND, and a project with rules cannot be deleted.
+- **LT3-102 part 4: worklogs, allocations and audit.** `WorklogRepository`: create (a draft, with its allocations and a `create` audit record), find/get, listByLocalDate (optionally by state), update and setAllocations (drafts only), approve (snapshots the code version valid on the worklog's day; refused when there is none) and supersede (an approved worklog becomes superseded by a new draft), plus allocationsOf, allocatedSeconds and auditOf. Each runs in one transaction with its audit record. One raw activity cannot be allocated beyond its duration over all worklogs. A test lists a week out of 20,000 worklogs through `idx_worklog_local_date` within one second. **Open for LT3-203:** `worklog_audit` refers to its worklog with `ON DELETE RESTRICT`, so a worklog with history can never be deleted, yet `delete` is an audit action. Deleting a draft needs a decision (a `deleted` state, or keeping audit rows for gone worklogs) and a migration; the repository offers no delete yet.
 
 The owner confirmed on 2026-11-27 that the records since October appear after installing the 2026-11-26 build.
 
@@ -171,11 +172,11 @@ Recorded in the plan's decisions table, plus those of 2026-11-26:
    - (#100) **A second start does not show a hidden window.** The `second-instance` handler restores and focuses but never calls `show()`.
    - (#101) **The idle warning is never shown.** Main sends `idle-warning` 30 s before the pause; the preload does not pass it on.
    - (#103) `README.md` repeats false claims (Ctrl+N, Ctrl+Shift+L, a 5-minute idle default, scroll on the tray icon, restore from backup). The other files in `docs/` besides the manual, the IPC reference and the handover were not checked.
-3. **LT3-102 (#13)** in five PRs: (1) repository base and raw activity with revisions (#104); (2) projects and SAP code versions (#105); (3) mapping rules (in review); (4) worklogs, allocations and audit records, which change together; (5) export profiles and export runs. Then LT3-103 to LT3-105 (#14 to #16), Increment C (#17 to #21), the CSV hand-off (#22, #23), RDP (#26, #27), #31, #33.
+3. **LT3-102 (#13)** in five PRs: (1) repository base and raw activity with revisions (#104); (2) projects and SAP code versions (#105); (3) mapping rules (#106); (4) worklogs, allocations and audit records, which change together (in review); (5) export profiles and export runs. Then LT3-103 to LT3-105 (#14 to #16), Increment C (#17 to #21), the CSV hand-off (#22, #23), RDP (#26, #27), #31, #33.
 
 ## Working notes
 
-- Gates: `npm run lint`, `npm run typecheck`, `npm run test:ci` (baseline Jest, TS via ts-jest; 314 tests), `npm run build` (into `out/`), `npm run security:audit`, `npm run electron:build:win` (production build and installer), `npm run test:app` (harness, 28 tests, against `dist/win-unpacked`; set `LIGHTTRACK_EXE` to test another build).
+- Gates: `npm run lint`, `npm run typecheck`, `npm run test:ci` (baseline Jest, TS via ts-jest; 322 tests), `npm run build` (into `out/`), `npm run security:audit`, `npm run electron:build:win` (production build and installer), `npm run test:app` (harness, 28 tests, against `dist/win-unpacked`; set `LIGHTTRACK_EXE` to test another build).
 - The harness tests a packaged build, not the source: repackage after every source change. Without touching `dist/`: `npm run build:prod && npx electron-builder --win --dir --publish never --config.directories.output=<scratch dir>`, then `LIGHTTRACK_EXE=<scratch dir>/win-unpacked/LightTrack.exe npm run test:app`.
 - On a busy machine the full harness run can fail in "stores a manual entry" (timeout) and "keeps row actions visible" (it needs that entry). Both pass alone and in CI. Trust CI, and read the error before blaming load.
 - Lockfile: CI installs with npm 10 (Node 22). A lockfile written by npm 11 can fail `npm ci` there. After changing dependencies run `npx npm@10 install --package-lock-only`.
