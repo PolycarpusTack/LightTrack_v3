@@ -1,8 +1,8 @@
 # LightTrack v3: status and pickup
 
 **Last updated:** 2026-11-28
-**`main`:** `32ae660`, CI green. Open: LT3-102 part 1, which carries this status.
-**Next step:** LT3-102 (#13) in five PRs (see Next); part 1 is in review. Branch from `main`.
+**`main`:** `3efe469`, CI green. Open: LT3-102 part 2, which carries this status.
+**Next step:** LT3-102 (#13) in five PRs (see Next); part 1 is merged (#104), part 2 is in review. Branch from `main`.
 
 ## Where we are
 
@@ -64,10 +64,11 @@ The first-release workflow (approval, booking lines, CSV hand-off, RDP) is still
 - **#101 The unused idle warning is removed.** Main sent `idle-warning` 30 s before the pause, and nothing in the preload or the window listened, so it was never shown. A warning while nobody is at the screen adds little and goes against the calm UI, so the warning, `IDLE_WARNING_SECONDS` and the channel name are removed rather than given a toast. The window still hears about idle when tracking pauses and when you return.
 - **#102 The matched-rule note finds app rules that matched the title.** The edit dialog checked app rules against the program name only; tracking matches them on the title and the program name, so a rule such as "Quarterly plan" showed no note. It now checks the same text. A harness test seeds such a rule and activity; it failed on the previous package with an empty note.
 - **#103 README rewritten against the code.** It listed shortcuts the app does not have (`Ctrl+N`, `Ctrl+S`, `Ctrl+E`, `Ctrl+F`, `Ctrl+A`, `Ctrl+Shift+L`, `Ctrl+Shift+I`), a 5-minute idle default, scroll on the tray icon, restore from backup and Chart.js. It is now a short front page (what it is, first steps, privacy, the developer commands) that links to the manual instead of repeating it. `test/baseline/manual-references.test.js` now checks the README too, and relative links in both; it also matches whole shortcuts (`Ctrl+S` passed before because Help has `Ctrl+Shift+T`) and whole variable names.
+- **#104 LT3-102 part 1: repository base and raw activity.** `RepositoryError` with the codes VALIDATION, CONFLICT, NOT_FOUND and PERSISTENCE, and SQLite constraint failures mapped onto them; shared Zod checks for ids, instants (stored as UTC ISO), local days and IANA time zones; `SqliteDb.transaction` nests as savepoints, and `runMany` prepares a statement once. `RawActivityRepository`: add, addMany (all or nothing), find/get, findBySource (repeatable import), revise (descriptive fields only, never times), original, revisionsOf, and listByLocalDate with revisions applied. A test stores 50,000 records over a year and checks that a week is read through `idx_raw_activity_local_date` within one second. Not used by the app yet.
 
 ## In review
 
-- **LT3-102 part 1: repository base and raw activity.** `RepositoryError` with the codes VALIDATION, CONFLICT, NOT_FOUND and PERSISTENCE, and SQLite constraint failures mapped onto them; shared Zod checks for ids, instants (stored as UTC ISO), local days and IANA time zones; `SqliteDb.transaction` nests as savepoints, and `runMany` prepares a statement once. `RawActivityRepository`: add, addMany (all or nothing), find/get, findBySource (repeatable import), revise (descriptive fields only, never times), original, revisionsOf, and listByLocalDate with revisions applied. A test stores 50,000 records over a year and checks that a week is read through `idx_raw_activity_local_date` within one second. Not used by the app yet.
+- **LT3-102 part 2: projects and SAP code versions.** `ProjectRepository`: create, find/get, findByName (ignoring case), list (archived only when asked), rename, archive, restore and delete. Names are unique ignoring case; a system project cannot be renamed or deleted; a project with worklogs or rules cannot be deleted (CONFLICT; archive it). Code versions are valid from a local day up to the day the next starts: `addCodeVersion` closes the open version in the same transaction and refuses a start that is not after it; `codeVersionAt(project, day)` finds the version for a day. The LT3-201 fields (client, colour, validity) come with that item.
 
 The owner confirmed on 2026-11-27 that the records since October appear after installing the 2026-11-26 build.
 
@@ -169,11 +170,11 @@ Recorded in the plan's decisions table, plus those of 2026-11-26:
    - (#100) **A second start does not show a hidden window.** The `second-instance` handler restores and focuses but never calls `show()`.
    - (#101) **The idle warning is never shown.** Main sends `idle-warning` 30 s before the pause; the preload does not pass it on.
    - (#103) `README.md` repeats false claims (Ctrl+N, Ctrl+Shift+L, a 5-minute idle default, scroll on the tray icon, restore from backup). The other files in `docs/` besides the manual, the IPC reference and the handover were not checked.
-3. **LT3-102 (#13)** in five PRs: (1) repository base and raw activity with revisions (in review); (2) projects and SAP code versions; (3) mapping rules; (4) worklogs, allocations and audit records, which change together; (5) export profiles and export runs. Then LT3-103 to LT3-105 (#14 to #16), Increment C (#17 to #21), the CSV hand-off (#22, #23), RDP (#26, #27), #31, #33.
+3. **LT3-102 (#13)** in five PRs: (1) repository base and raw activity with revisions (#104); (2) projects and SAP code versions (in review); (3) mapping rules; (4) worklogs, allocations and audit records, which change together; (5) export profiles and export runs. Then LT3-103 to LT3-105 (#14 to #16), Increment C (#17 to #21), the CSV hand-off (#22, #23), RDP (#26, #27), #31, #33.
 
 ## Working notes
 
-- Gates: `npm run lint`, `npm run typecheck`, `npm run test:ci` (baseline Jest, TS via ts-jest; 300 tests), `npm run build` (into `out/`), `npm run security:audit`, `npm run electron:build:win` (production build and installer), `npm run test:app` (harness, 28 tests, against `dist/win-unpacked`; set `LIGHTTRACK_EXE` to test another build).
+- Gates: `npm run lint`, `npm run typecheck`, `npm run test:ci` (baseline Jest, TS via ts-jest; 308 tests), `npm run build` (into `out/`), `npm run security:audit`, `npm run electron:build:win` (production build and installer), `npm run test:app` (harness, 28 tests, against `dist/win-unpacked`; set `LIGHTTRACK_EXE` to test another build).
 - The harness tests a packaged build, not the source: repackage after every source change. Without touching `dist/`: `npm run build:prod && npx electron-builder --win --dir --publish never --config.directories.output=<scratch dir>`, then `LIGHTTRACK_EXE=<scratch dir>/win-unpacked/LightTrack.exe npm run test:app`.
 - On a busy machine the full harness run can fail in "stores a manual entry" (timeout) and "keeps row actions visible" (it needs that entry). Both pass alone and in CI. Trust CI, and read the error before blaming load.
 - Lockfile: CI installs with npm 10 (Node 22). A lockfile written by npm 11 can fail `npm ci` there. After changing dependencies run `npx npm@10 install --package-lock-only`.
