@@ -6,7 +6,9 @@
  * - a pattern with `*` matches with `*` as any characters, anywhere in the text;
  * - anything else is a case-insensitive substring.
  *
- * Matching is case-insensitive unless a regular expression leaves out the `i` flag.
+ * Matching is case-insensitive, except for a regular expression without the `i` flag: that
+ * matches the text as it is or in lower case. Tracking used to see lower case only, so a
+ * rule written in lower case keeps matching, and one with capitals now matches as well.
  */
 export type RuleMatcher = (text: string) => boolean;
 
@@ -61,7 +63,12 @@ export function compileRulePattern(pattern: unknown): RuleMatcher | null {
     const needle = trimmed.toLowerCase();
     return text => typeof text === 'string' && text.slice(0, MAX_MATCH_INPUT).toLowerCase().includes(needle);
   }
-  return text => typeof text === 'string' && regex.test(text.slice(0, MAX_MATCH_INPUT));
+  if (regex.ignoreCase) return text => typeof text === 'string' && regex.test(text.slice(0, MAX_MATCH_INPUT));
+  return text => {
+    if (typeof text !== 'string') return false;
+    const input = text.slice(0, MAX_MATCH_INPUT);
+    return regex.test(input) || regex.test(input.toLowerCase());
+  };
 }
 
 /** Why a pattern can never match, for the rule tester; null when it compiles. */

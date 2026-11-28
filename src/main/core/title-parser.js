@@ -195,7 +195,7 @@ class TitleParser {
     this.applyMeetingMappings(extracted);
     this.applyJiraMappings(extracted, searchText);
     this.applyUrlMappings(extracted);
-    this.applyProjectMappings(extracted, searchText);
+    this.applyProjectMappings(extracted, `${title} ${appName}`); // rules see the text as written
 
     // Only without a rule: the guess (meeting, IDE folder), then the default project
     if (!extracted.project && extracted.guessedProject) extracted.project = extracted.guessedProject;
@@ -366,7 +366,7 @@ class TitleParser {
   /**
    * Apply custom project mappings
    */
-  applyProjectMappings(extracted, searchText) {
+  applyProjectMappings(extracted, text) {
     if (extracted.project) return;
 
     let mappings;
@@ -380,7 +380,7 @@ class TitleParser {
 
     for (const [pattern, mapping] of Object.entries(mappings)) {
       const matches = this.matcherFor(pattern, 'app');
-      if (matches && matches(searchText) && this.applyRuleBooking(extracted, mapping)) break;
+      if (matches && matches(text) && this.applyRuleBooking(extracted, mapping)) break;
     }
   }
 
@@ -609,11 +609,9 @@ class TitleParser {
     const meetingMappings = this.getStoreValue('meetingMappings', {});
     if (Object.keys(meetingMappings).length === 0) return;
 
-    const searchText = extracted.meetingSubject.toLowerCase();
-
     for (const [pattern, mapping] of Object.entries(meetingMappings)) {
       const matches = this.matcherFor(pattern, 'meeting');
-      if (matches && matches(searchText) && this.applyRuleBooking(extracted, mapping)) break;
+      if (matches && matches(extracted.meetingSubject) && this.applyRuleBooking(extracted, mapping)) break;
     }
   }
 
