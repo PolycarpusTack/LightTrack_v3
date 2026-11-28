@@ -99,10 +99,10 @@ After **Idle after** seconds without keyboard or mouse input (default 180), trac
 
 When you come back, LightTrack asks about the absence if it lasted at least 5 whole minutes, counted from your last input. The dialog "You were away" offers:
 
-- **Count as work**: the absence is added to the activity that was paused.
+- **Count as work**: the rest of the absence is added to the activity that was paused.
 - **Leave out** (or `Escape`): the absence is recorded on the activity but not counted.
 
-Shorter absences are not asked about and are left out. Because the pause only starts after the idle threshold, the threshold minutes before it are already counted either way. See [Known problems](#known-problems) for how **Count as work** treats them.
+Shorter absences are not asked about and are left out. The pause only starts once the idle threshold is reached, so the minutes between your last input and the pause are counted whatever you answer; **Count as work** adds the time after them, so nothing is counted twice.
 
 ### Focus
 
@@ -239,7 +239,6 @@ These work inside the window, not while you type in a field. LightTrack has no s
 ## Known problems
 
 - **Test and tracking can disagree on capitals.** Tracking lower-cases the text before app and meeting rules see it; Test does not. A regular expression without the `i` flag that contains capitals, such as `/JIRA-\d+/`, passes Test but never matches in tracking.
-- **Count as work counts the threshold twice.** The minutes before the pause (the idle threshold, 3 minutes by default) are already counted. **Count as work** adds the whole absence from your last input, so those minutes are added again.
 - **Starting LightTrack again does not show a hidden window.** The running copy only restores and focuses its window; if it is hidden in the tray, use the tray icon.
 - **No warning before the pause.** The app prepares a warning 30 seconds before idle, but the window does not show it.
 
