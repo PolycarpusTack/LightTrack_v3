@@ -1,13 +1,12 @@
 /**
- * docs/LIGHTTRACK_MANUAL.md may only name things that exist: files, npm scripts,
- * keyboard shortcuts and environment variables. The previous manual described folders,
- * scripts and shortcuts that were never there.
+ * docs/LIGHTTRACK_MANUAL.md and README.md may only name things that exist: files, links,
+ * npm scripts, keyboard shortcuts and environment variables. The previous manual and
+ * README described folders, scripts and shortcuts that were never there.
  */
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
-const MANUAL = fs.readFileSync(path.join(ROOT, 'docs', 'LIGHTTRACK_MANUAL.md'), 'utf8');
 const SCRIPTS = Object.keys(require('../../package.json').scripts);
 const HELP = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'js', 'modules', 'help.js'), 'utf8');
 const MAIN = fs.readFileSync(path.join(ROOT, 'src', 'main', 'index.js'), 'utf8');
@@ -29,14 +28,22 @@ const SOURCE = FILES
   .map(f => fs.readFileSync(f, 'utf8'))
   .join('\n');
 
-const codeSpans = [...MANUAL.matchAll(/`([^`\n]+)`/g)].map(m => m[1]);
 const TOP = /^(src|test|scripts|docs|browser-extension|\.github|build)\//;
+const DOCS = ['docs/LIGHTTRACK_MANUAL.md', 'README.md'];
 
-describe('manual references', () => {
+describe.each(DOCS)('manual references in %s', doc => {
+  const MANUAL = fs.readFileSync(path.join(ROOT, doc), 'utf8');
+  const codeSpans = [...MANUAL.matchAll(/`([^`\n]+)`/g)].map(m => m[1]);
+
   test('manual references: every repository path exists', () => {
     const paths = codeSpans.filter(s => TOP.test(s) && /^[\w./-]+$/.test(s));
-    expect(paths.length).toBeGreaterThan(0);
     expect(paths.filter(p => !fs.existsSync(path.join(ROOT, p)))).toEqual([]);
+  });
+
+  test('manual references: every relative link exists', () => {
+    const links = [...MANUAL.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map(m => m[1]).filter(l => !/^[a-z]+:/i.test(l));
+    const base = path.dirname(path.join(ROOT, doc));
+    expect(links.filter(l => !fs.existsSync(path.resolve(base, decodeURI(l))))).toEqual([]);
   });
 
   test('manual references: every file name exists', () => {
@@ -51,19 +58,20 @@ describe('manual references', () => {
 
   test('manual references: every npm script exists', () => {
     const used = [...MANUAL.matchAll(/npm run ([\w:-]+)/g)].map(m => m[1]);
-    expect(used.length).toBeGreaterThan(0);
     expect([...new Set(used)].filter(s => !SCRIPTS.includes(s))).toEqual([]);
   });
 
   test('manual references: every keyboard shortcut is one the app has', () => {
     // help.js holds the checked shortcut table (B-11); main registers the development ones
     const shortcuts = [...MANUAL.matchAll(/\b(?:Ctrl|Alt|Shift)\+[A-Za-z0-9+]+/g)].map(m => m[0]);
-    const known = s => HELP.includes(s) || MAIN.includes(`'${s.replace(/^Ctrl\+/, 'CommandOrControl+')}'`);
+    // Whole shortcuts only: Ctrl+S must not pass because Help has Ctrl+Shift+T
+    const whole = (text, key) => new RegExp(`(^|[^A-Za-z0-9+])${key.replace(/\+/g, '\\+')}($|[^A-Za-z0-9+])`).test(text);
+    const known = s => whole(HELP, s) || MAIN.includes(`'${s.replace(/^Ctrl\+/, 'CommandOrControl+')}'`);
     expect([...new Set(shortcuts)].filter(s => !known(s))).toEqual([]);
   });
 
   test('manual references: every LIGHTTRACK_ variable is read by the code', () => {
-    const vars = [...MANUAL.matchAll(/\bLIGHTTRACK_[A-Z_]+/g)].map(m => m[0]);
+    const vars = [...MANUAL.matchAll(/\bLIGHTTRACK_[A-Z_]+\b/g)].map(m => m[0]);
     expect([...new Set(vars)].filter(v => !SOURCE.includes(v))).toEqual([]);
   });
 });

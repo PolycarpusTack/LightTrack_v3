@@ -1,8 +1,8 @@
 # LightTrack v3: status and pickup
 
 **Last updated:** 2026-11-28
-**`main`:** `b8d014c`, CI green. Open: the matched-rule note PR, which carries this status.
-**Next step:** the problems found while writing the manual (owner, 2026-11-28: fix them first, the safest route), one PR each, then the README, then LT3-102 (#13). Branch from `main`.
+**`main`:** `10ca724`, CI green. Open: the README PR, which carries this status.
+**Next step:** LT3-102 (#13), once the README PR is merged. The problems found while writing the manual are fixed (#98 to #102). Branch from `main`.
 
 ## Where we are
 
@@ -62,10 +62,11 @@ The first-release workflow (approval, booking lines, CSV hand-off, RDP) is still
 - **#99 Rule Test and tracking agree on capitals.** Tracking lower-cased the title and meeting subject before app and meeting rules saw them, and Test used the sample as typed, so `/JIRA-\d+/` passed Test and never matched, and `/outlook/` failed Test but matched. Rules now get the text as written, and a regular expression without `i` matches the text as written or in lower case (`src/shared/rule-pattern.ts`). Every match tracking made before still happens, so no stored rule stops working; rules with capitals start to match as Test said. Plain and `*` patterns were already case-insensitive.
 - **#100 A second start shows the window, and the second copy exits.** The `second-instance` handler restored and focused the window but never showed it, so a window hidden in the tray stayed hidden. Worse, found by the new harness test: the second copy never exited. It called `app.quit()` before the app was ready; `before-quit` then called `globalShortcut.unregisterAll()`, which throws before ready, so the handler stopped before `app.exit(0)` and the process stayed (reproduced by hand on the previous package: both copies still running after 10 s). The second copy now exits at once (it has opened nothing), `before-quit` exits in `finally` and skips the shortcut call before ready, and the running copy uses `revealWindow` (`src/main/core/app-lifecycle.js`): show if hidden, restore if minimised, focus.
 - **#101 The unused idle warning is removed.** Main sent `idle-warning` 30 s before the pause, and nothing in the preload or the window listened, so it was never shown. A warning while nobody is at the screen adds little and goes against the calm UI, so the warning, `IDLE_WARNING_SECONDS` and the channel name are removed rather than given a toast. The window still hears about idle when tracking pauses and when you return.
+- **#102 The matched-rule note finds app rules that matched the title.** The edit dialog checked app rules against the program name only; tracking matches them on the title and the program name, so a rule such as "Quarterly plan" showed no note. It now checks the same text. A harness test seeds such a rule and activity; it failed on the previous package with an empty note.
 
 ## In review
 
-- **The matched-rule note finds app rules that matched the title.** The edit dialog checked app rules against the program name only; tracking matches them on the title and the program name, so a rule such as "Quarterly plan" showed no note. It now checks the same text. A harness test seeds such a rule and activity; it failed on the previous package with an empty note.
+- **README rewritten against the code.** It listed shortcuts the app does not have (`Ctrl+N`, `Ctrl+S`, `Ctrl+E`, `Ctrl+F`, `Ctrl+A`, `Ctrl+Shift+L`, `Ctrl+Shift+I`), a 5-minute idle default, scroll on the tray icon, restore from backup and Chart.js. It is now a short front page (what it is, first steps, privacy, the developer commands) that links to the manual instead of repeating it. `test/baseline/manual-references.test.js` now checks the README too, and relative links in both; it also matches whole shortcuts (`Ctrl+S` passed before because Help has `Ctrl+Shift+T`) and whole variable names.
 
 The owner confirmed on 2026-11-27 that the records since October appear after installing the 2026-11-26 build.
 
@@ -163,15 +164,15 @@ Recorded in the plan's decisions table, plus those of 2026-11-26:
 2. **Found while writing the manual** (owner, 2026-11-28: fix before LT3-102, one PR each; each open one is in the manual's Known problems):
    - (#98) **Count as work counts the idle threshold twice.** The tracker credits the time from the last input up to the pause; `handleIdleTimeDecision` then adds the whole absence from the last input (`src/main/core/idle-detector.js`), so the threshold (180 s by default) is added again. This affects the owner's B-4 check.
    - (#99) **Rule Test and tracking disagree on capitals.** App and meeting rules match lower-cased text (`title-parser.js`), the Test button the text as typed, so `/JIRA-\d+/` passes Test and never matches.
-   - (in review) The edit dialog's matched-rule note tests app rules against the program name only; tracking uses the title and the program name, so a title rule shows no note (found with the capitals fix; small, renderer).
+   - (#102) The edit dialog's matched-rule note tests app rules against the program name only; tracking uses the title and the program name, so a title rule shows no note (found with the capitals fix; small, renderer).
    - (#100) **A second start does not show a hidden window.** The `second-instance` handler restores and focuses but never calls `show()`.
    - (#101) **The idle warning is never shown.** Main sends `idle-warning` 30 s before the pause; the preload does not pass it on.
-   - `README.md` repeats false claims (Ctrl+N, Ctrl+Shift+L, a 5-minute idle default, scroll on the tray icon, restore from backup). The other files in `docs/` besides the manual, the IPC reference and the handover were not checked.
+   - (in review) `README.md` repeats false claims (Ctrl+N, Ctrl+Shift+L, a 5-minute idle default, scroll on the tray icon, restore from backup). The other files in `docs/` besides the manual, the IPC reference and the handover were not checked.
 3. **LT3-102 (#13)** typed repositories on the LT3-101 schema, then LT3-103 to LT3-105 (#14 to #16), Increment C (#17 to #21), the CSV hand-off (#22, #23), RDP (#26, #27), #31, #33.
 
 ## Working notes
 
-- Gates: `npm run lint`, `npm run typecheck`, `npm run test:ci` (baseline Jest, TS via ts-jest; 282 tests), `npm run build` (into `out/`), `npm run security:audit`, `npm run electron:build:win` (production build and installer), `npm run test:app` (harness, 28 tests, against `dist/win-unpacked`; set `LIGHTTRACK_EXE` to test another build).
+- Gates: `npm run lint`, `npm run typecheck`, `npm run test:ci` (baseline Jest, TS via ts-jest; 289 tests), `npm run build` (into `out/`), `npm run security:audit`, `npm run electron:build:win` (production build and installer), `npm run test:app` (harness, 28 tests, against `dist/win-unpacked`; set `LIGHTTRACK_EXE` to test another build).
 - The harness tests a packaged build, not the source: repackage after every source change. Without touching `dist/`: `npm run build:prod && npx electron-builder --win --dir --publish never --config.directories.output=<scratch dir>`, then `LIGHTTRACK_EXE=<scratch dir>/win-unpacked/LightTrack.exe npm run test:app`.
 - On a busy machine the full harness run can fail in "stores a manual entry" (timeout) and "keeps row actions visible" (it needs that entry). Both pass alone and in CI. Trust CI, and read the error before blaming load.
 - Lockfile: CI installs with npm 10 (Node 22). A lockfile written by npm 11 can fail `npm ci` there. After changing dependencies run `npx npm@10 install --package-lock-only`.
