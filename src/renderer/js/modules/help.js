@@ -210,11 +210,11 @@ Employee ID, Date, Project, Activity Type, Hours (decimal), SAP Code, Cost Cente
 - Startup and window behavior: launch at startup, start tracking automatically, what happens when you close the window, minimize to tray
 - **Consolidate similar activities**, with mode Smart, Strict or Relaxed
 - **Idle and short activities**: when you count as away, and the shortest activity that is saved
-- Default project
 
 ### Schedule
 - Work day start and end time, and the first day of the week
 - Daily goals: deep work target (hours) and breaks target (count)
+- Defaults: the default project
 
 ### Notifications
 - **Break reminder**: remind every so many minutes
