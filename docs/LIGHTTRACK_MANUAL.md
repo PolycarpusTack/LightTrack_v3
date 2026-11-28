@@ -344,7 +344,13 @@ Never loosen a schema to `z.any()` or `z.unknown()` to make a reply pass.
 - files saved atomically and encrypted with AES-256-GCM (`src/main/persistence/file-crypto.ts`);
 - a backup copy before each migration.
 
-Only tests open it so far. LT3-102 adds repositories in `src/main/persistence/repositories`, and LT3-104 moves the data in; see ADR 0004 and ADR 0005 in `docs/adr`.
+Only tests open it so far. The repositories are in `src/main/persistence/repositories`; see ADR 0004 and ADR 0005 in `docs/adr`.
+
+Moving v3 data in (`src/main/migration`):
+
+- `v3-export.ts` builds the export that **Create backup** saves: a fixed list of store sections and a manifest with a count and SHA-256 per section. Pairings, the calendar link and anything protected with `dpapi:` are left out.
+- `v3-import.ts` checks an export against its manifest, then imports activities as raw evidence (source `import`, v3 id kept, other v3 fields in `details`), projects with one SAP code version from the earliest activity day, and rules in their v3 order. A rule naming a missing project creates it. Running it again adds nothing. Invalid records are reported by id and reason.
+- `migrateV3Store` saves the database only when the import is verified and passes the integrity check, and only reads the store. The app does not call it yet.
 
 Repository rules:
 

@@ -19,10 +19,15 @@ export const localDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YYYY-M
     return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;
   }, 'must be a real day');
 
+/** Zones already found valid: making a format to check one is slow. */
+const knownZones = new Set<string>();
+
 /** An IANA time zone that this runtime knows, such as Europe/Brussels. */
 export const timeZone = z.string().min(1).max(64).refine(value => {
+  if (knownZones.has(value)) return true;
   try {
     new Intl.DateTimeFormat('en', { timeZone: value });
+    knownZones.add(value);
     return true;
   } catch {
     return false;
