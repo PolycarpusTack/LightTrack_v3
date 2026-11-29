@@ -1,14 +1,16 @@
 # LightTrack v3: status and pickup
 
-**Last updated:** 2026-11-28
-**`main`:** `0f18035`, CI green. Open: LT3-105, which carries this status.
-**Next step:** LT3-105 (#16) is in review; then Increment C (#17 to #21). LT3-102 to LT3-104 are done (#104 to #111). Branch from `main`.
+**Last updated:** 2026-11-29
+**`main`:** `05a4efe`, CI green. No PR open besides the one that carries this status.
+**Next step:** Increment C, starting with LT3-201 (#17), once the owner confirms the two questions under "Waiting on the owner" (items 1 and 2). Increment B (LT3-102 to LT3-105) is done in #104 to #112. Branch from `main`.
 
 ## Where we are
 
 The owner reported on 2026-11-26 that tracking runs but no records appear. A functional audit found the cause and a set of other defects. `docs/handover/stabilisation-backlog.md` fixes them in order: three epics, 30 stories, one PR each (Epic C added on 2026-11-27 from an outside code review), approved by the owner and checked by an independent validation pass. The backlog sits in front of Increment B; LT3-102 (#13) follows it.
 
-**Done: the stabilisation backlog, Epics A, B (B-5 dropped) and C, with their retrospectives. Now: the Epic C follow-ups, then LT3-102 (#13).**
+**Done: the stabilisation backlog (Epics A, B with B-5 dropped, and C), its follow-ups (#93 to #103), and Increment B (LT3-102 to LT3-105, #104 to #112). Now: Increment C (#17 to #21).**
+
+The SQLite layer, the v3 import and the database backup exist and are tested, but the app does not use them yet. The app still reads and writes the electron-store file. Moving the app to the database is part of Increment C.
 
 The first-release workflow (approval, booking lines, CSV hand-off, RDP) is still not built; see plan section 16 and `docs/design/first-release/REVIEW.md`.
 
@@ -72,10 +74,11 @@ The first-release workflow (approval, booking lines, CSV hand-off, RDP) is still
 - **#109 LT3-103 part 1: v3 export builder.** `src/main/migration/v3-export.ts` builds the migration export from the store: an allowlist of sections (activities, projects, activity types, tags, all rule kinds, Salesforce mappings, focus and break data, settings), the store version, and a manifest with a count and SHA-256 per section and for all sections. Never exported: pairing token hashes (`browserExtension`), the protected calendar URL and the meetings fetched from it, and updater state; any `dpapi:` value is dropped wherever it appears. The manifest lists what was left out by path, never the value. It reads only the store, so it works offline. Part 2 adds the IPC channel and a Settings button that saves the file.
 - **#110 LT3-103 part 2: Create backup saves the v3 export.** New channel `data:export-backup` (preload `exportBackup`): main builds the export, asks where to save it (default `lighttrack-backup-YYYY-MM-DD.json` in Documents) and returns the counts. **Create backup** in Settings > Data uses it instead of building a file in the window, so tokens and protected values never reach the window. The status line counts the tags the user added; built-in tags live in the code. Harness B-10 now reads the saved file: format, manifest counts, Salesforce case, and no calendar URL or `dpapi:` value. Manual, Help and the IPC reference updated.
 - **#111 LT3-104: import and verify v3 data.** `src/main/migration/v3-import.ts`: `importV3Export` refuses a bundle that does not match its manifest before writing anything, then imports activities as raw evidence (source `import`, v3 id, times and duration kept; project, tags, billable, SAP fields and the rest in `details`), projects with their SAP code, cost centre and WBS as one code version from the earliest activity day (the import day when there are none), and rules in v3 order; a rule naming a missing project creates it and the report lists it. Repeatable; invalid records are reported by section, id and reason, and the rest is imported; counts are reconciled and read back. `migrateV3Store` saves the database only when the import is verified and passes the integrity check, and only reads the store. 50,000 activities import in about 7 s (time zone checks are now cached). The app does not call it yet: that comes when the app moves to the database.
+- **#112 LT3-105: database backup and restore.** `src/main/persistence/backup.ts`: `backupDatabase` writes a snapshot (encrypted like the database, refused inside a transaction) and a manifest with schema version, row counts per table, size and SHA-256. `restoreDatabase` refuses a backup without a manifest, one that no longer matches it, a newer schema, a wrong key or a failed integrity or reference check; it migrates an older backup on a copy, keeps the current file as `.pre-restore.bak` and only then renames the copy into place. New `SqliteDb.snapshot()` and `inTransaction`. Recovery steps are in the manual (Part 2, Data). The app does not call these yet; the Settings restore (#40) comes when the app moves to the database.
 
 ## In review
 
-- **LT3-105: database backup and restore.** `src/main/persistence/backup.ts`: `backupDatabase` writes a snapshot (encrypted like the database, refused inside a transaction) and a manifest with schema version, row counts per table, size and SHA-256. `restoreDatabase` refuses a backup without a manifest, one that no longer matches it, a newer schema, a wrong key or a failed integrity or reference check; it migrates an older backup on a copy, keeps the current file as `.pre-restore.bak` and only then renames the copy into place. New `SqliteDb.snapshot()` and `inTransaction`. Recovery steps are in the manual (Part 2, Data). The app does not call these yet; the Settings restore (#40) comes when the app moves to the database.
+Nothing besides the status PR.
 
 The owner confirmed on 2026-11-27 that the records since October appear after installing the 2026-11-26 build.
 
@@ -160,25 +163,23 @@ Recorded in the plan's decisions table, plus those of 2026-11-26:
 
 ## Waiting on the owner
 
-1. **A real Salesforce window title** (a case record page, and the Service Console if used), to confirm the patterns in `src/main/core/salesforce-case.ts`.
-2. **A sample CSV** the approver imports into SAP ByDesign. Needed for LT3-302 only.
-3. Send `docs/integrations/timmy-integration-request.md` to Timmy's maintainer (Pieter Jan De Keyzer per Timmy's commit history; confirm the contact). Needed after the first release.
-4. Pair the browser extension once by hand in Chrome or Edge, and say whether it shows "Not connected" again later. The audit suspects the pairing is lost when the extension's service worker restarts.
-5. **B-4 in an installed build:** stay away from the keyboard for over 5 minutes while tracking. The timer should show "Paused", and on return a dialog should offer "Count as work" and "Leave out". Say whether the activity's time matches your answer. The harness cannot check this because it keeps tracking off.
-6. **B-11-T3:** open Help (the ? in the top bar) in an installed build and say whether it describes any shortcut or feature that is not there.
-7. Report anything odd from daily use, especially tray, idle detection and tracking, which the harness does not cover. Electron moved from 44.5 to 44.11 in A-1.
+1. **Start Increment C with LT3-201 (#17)?** It adds client, status, validity dates and colour to projects, and blocks approval when a code is unknown, inactive or expired.
+2. **Until Timmy provides its reference lists, are SAP codes entered by hand?** The plan allows this; LT3-201 is built that way unless you say otherwise.
+3. **A real Salesforce window title** (a case record page, and the Service Console if used), to confirm the patterns in `src/main/core/salesforce-case.ts`.
+4. **A sample CSV** the approver imports into SAP ByDesign. Needed for LT3-302 only.
+5. Send `docs/integrations/timmy-integration-request.md` to Timmy's maintainer (Pieter Jan De Keyzer per Timmy's commit history; confirm the contact). Needed after the first release.
+6. Pair the browser extension once by hand in Chrome or Edge, and say whether it shows "Not connected" again later. The audit suspects the pairing is lost when the extension's service worker restarts.
+7. **B-4 in an installed build:** stay away from the keyboard for over 5 minutes while tracking. The timer should show "Paused", and on return a dialog should offer "Count as work" and "Leave out". Say whether the activity's time matches your answer. The harness cannot check this because it keeps tracking off.
+8. **B-11-T3:** open Help (the ? in the top bar) in an installed build and say whether it describes any shortcut or feature that is not there.
+9. **Create backup** in an installed build (Settings > Data): say whether the file saves and the counts look right.
+10. Report anything odd from daily use, especially tray, idle detection and tracking, which the harness does not cover. Electron moved from 44.5 to 44.11 in A-1.
 
 ## Next (in order)
 
-1. **Epic C follow-ups** (owner, 2026-11-28), one PR each: the idle default (#93); remove `jest-environment-jsdom` (#94); `docs/API_DOCUMENTATION.md` generated from the contract (#95); the harness saves a screenshot and the page HTML when a test fails (#96) ("load failure shows an error state with Retry" timed out after `page.reload()` twice in about ten full runs, never alone); rewrite `docs/LIGHTTRACK_MANUAL.md` against the code (#97).
-2. **Found while writing the manual** (owner, 2026-11-28: fix before LT3-102, one PR each; each open one is in the manual's Known problems):
-   - (#98) **Count as work counts the idle threshold twice.** The tracker credits the time from the last input up to the pause; `handleIdleTimeDecision` then adds the whole absence from the last input (`src/main/core/idle-detector.js`), so the threshold (180 s by default) is added again. This affects the owner's B-4 check.
-   - (#99) **Rule Test and tracking disagree on capitals.** App and meeting rules match lower-cased text (`title-parser.js`), the Test button the text as typed, so `/JIRA-\d+/` passes Test and never matches.
-   - (#102) The edit dialog's matched-rule note tests app rules against the program name only; tracking uses the title and the program name, so a title rule shows no note (found with the capitals fix; small, renderer).
-   - (#100) **A second start does not show a hidden window.** The `second-instance` handler restores and focuses but never calls `show()`.
-   - (#101) **The idle warning is never shown.** Main sends `idle-warning` 30 s before the pause; the preload does not pass it on.
-   - (#103) `README.md` repeats false claims (Ctrl+N, Ctrl+Shift+L, a 5-minute idle default, scroll on the tray icon, restore from backup). The other files in `docs/` besides the manual, the IPC reference and the handover were not checked.
-3. **LT3-105 (#16)** backup and restore (in review). LT3-102 to LT3-104 (#13 to #15) are done in #104 to #111. Then Increment C (#17 to #21), the CSV hand-off (#22, #23), RDP (#26, #27), #31, #33.
+1. **Increment C**, one PR per item, in this order: LT3-201 project and SAP reference master (#17), LT3-202 worklog lifecycle (#18), LT3-203 allocation and split/merge (#19), LT3-204 manual entry and weekly review (#20), LT3-301 ordered, explainable mapping rules (#21). Criteria are in `docs/LIGHTTRACK_V3_DEVELOPMENT_PLAN.md`. LT3-201 needs a schema migration (version 2) for the new project fields.
+2. **Decision for LT3-203:** `worklog_audit` refers to its worklog with `ON DELETE RESTRICT`, so a draft with history cannot be deleted. Choose a `deleted` state or keeping audit rows for gone worklogs before building delete (see #107 above). Ask the owner when LT3-203 starts.
+3. Then the CSV hand-off (#22, #23), RDP (#26, #27), #31 and #33.
+4. When the app moves to the database: call `migrateV3Store` on first start, and wire the Settings restore (#40) to `restoreDatabase`.
 
 ## Working notes
 
@@ -195,8 +196,9 @@ Recorded in the plan's decisions table, plus those of 2026-11-26:
 - TypeScript 6: set `rootDir` explicitly; `module: node16` for main. Use CommonJS packages in main (koffi 2.x, not the ESM-only 3.x types).
 - CI runs only on PRs into `main`. A branch cut before a fix on `main` needs `main` merged in before its CI can pass.
 - The owner's data file `%APPDATA%\LightTrack\config.json` is encrypted; read `logs/main.log` there for evidence instead.
-- Workflow: one branch and PR per story, CI green before merging, merge commit after the owner approves. Never `git add` the untracked design zip in `docs/`.
+- Workflow: one branch and PR per story, CI green before merging, merge commit (`gh pr merge N --merge`). The owner allows merging green PRs without asking. Never `git add` the untracked design zip in `docs/` or `recommended_stabilization.md`.
+- On this machine Git Bash does not run; use PowerShell. Write commit messages and PR bodies to a file (`git commit -F`, `gh pr create --body-file`). The secrets hook blocks test fixtures that look like secrets.
 
 ## Pickup prompt
 
-> Continue LightTrack v3 in `C:\Projects\Other\LightTrack_v3`. Read `docs/handover/STATUS.md` first, then `docs/handover/stabilisation-backlog.md` ("Rules for every item" and the next open story). Check "Waiting on the owner" for anything I have answered. Then start the first open story under "Next": branch from `main`, write the failing test first, implement, keep lint, typecheck, `test:ci`, build, the audit and the packaged-app harness green, open a PR and report CI. One story and one PR at a time. Use `docs/design/first-release` for any UI work. Keep the plain, concise writing style used in the docs. Ask me before merging, and update this file when a story is merged.
+> Continue LightTrack v3 in `C:\Projects\Other\LightTrack_v3`. Read `docs/handover/STATUS.md` first ("Waiting on the owner" and "Next"), then the next item's criteria in `docs/LIGHTTRACK_V3_DEVELOPMENT_PLAN.md` and its GitHub issue. If I have not yet answered items 1 and 2 under "Waiting on the owner", ask me before starting LT3-201. For each item: branch from `main`, write the failing test first and see it fail, implement, keep lint, typecheck, `test:ci`, `security:audit`, `build:prod` and the packaged-app harness (on a fresh package) green, update this file in the same PR, open the PR and report CI. One item and one PR at a time. Use `docs/design/first-release` for any UI work. Keep the plain, concise writing style used in the docs. You may merge a green PR (`gh pr merge N --merge`) and close its issue, then continue with the next item; stop and ask when a decision is mine.
